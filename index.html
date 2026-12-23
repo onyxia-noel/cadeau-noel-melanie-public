@@ -1,1 +1,87 @@
-
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ton cadeau de Noël</title>
+<meta name="claude:search" content="Une carte de Noël à gratter, glamour, en français. On gratte une surface dorée avec le doigt pour découvrir une image cadeau, avec des cœurs qui flottent.">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--nuit:#2a0a2e;--prune:#6b1148;--rose:#ff5c93;--or:#f4cf7a;--creme:#fff3ea;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;background:radial-gradient(circle at 50% 35%,var(--prune),var(--nuit) 75%) var(--nuit);color:var(--creme);font-family:Montserrat,system-ui,sans-serif;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px 14px;overflow-x:hidden}
+h1{font:400 clamp(2.6rem,11vw,4.6rem)/1.15 "Great Vibes",cursive;color:var(--or);text-shadow:0 0 24px rgba(244,207,122,.55)}
+p{margin:10px 0 22px;line-height:1.6}
+.carte{position:relative;width:min(100%,720px);padding:6px;border-radius:18px;background:linear-gradient(135deg,#fff0bd,#b8862f,#ffe9a8,#a8741f);box-shadow:0 0 50px rgba(255,92,147,.55);z-index:1}
+.dedans{position:relative;border-radius:13px;overflow:hidden}
+img{display:block;width:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;transition:opacity 1s}
+button{margin-top:22px;background:none;border:1px solid var(--or);color:var(--or);border-radius:30px;padding:10px 24px;font:600 .9rem Montserrat,sans-serif;cursor:pointer;position:relative;z-index:1}
+#fin{font:400 2.2rem/1.3 "Great Vibes",cursive;color:var(--rose);margin-top:18px;min-height:3rem}
+.c{position:fixed;pointer-events:none;bottom:-40px;animation:monte linear infinite}
+.b{position:fixed;pointer-events:none;z-index:5;animation:boum 1.8s ease-out forwards}
+@keyframes monte{to{transform:translateY(-115vh) rotate(30deg)}}
+@keyframes boum{from{transform:translate(-50%,-50%) scale(.3)}to{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1.5);opacity:0}}
+@media(prefers-reduced-motion:reduce){.c,.b{display:none}}
+</style>
+</head>
+<body>
+<h1>Joyeux Noël Mélanie</h1>
+<p>Un cadeau se cache sous l’or.<br>Gratte avec ton doigt pour le découvrir ♥</p>
+<div class="carte"><div class="dedans">
+<img src="image.jpg" alt="Joyeux Noël : 10 sessions solo pour Mélanie, raquette de padel et balles">
+<canvas></canvas>
+</div></div>
+<div id="fin" aria-live="polite"></div>
+<button>Tout découvrir</button>
+<script>
+const c=document.querySelector('canvas'),x=c.getContext('2d',{willReadFrequently:true}),b=document.querySelector('button');
+const HEARTS=['❤️','💖','💕','💗','✨'];
+let fini=false,dernier=null,largeur=0;
+function coeur(x0,y0,size){x.beginPath();x.moveTo(x0,y0+size*.35);x.bezierCurveTo(x0-size,y0-size*.3,x0-size*.4,y0-size,x0,y0-size*.4);x.bezierCurveTo(x0+size*.4,y0-size,x0+size,y0-size*.3,x0,y0+size*.35);x.fill()}
+function peindre(){
+ if(fini||!c.clientWidth||c.clientWidth===largeur)return;
+ largeur=c.clientWidth;c.width=largeur;c.height=c.clientHeight;
+ const W=c.width,H=c.height,g=x.createLinearGradient(0,0,W,H);
+ ['#b8862f','#ffe9a8','#d4a243','#fff3c4','#a8741f'].forEach((k,i)=>g.addColorStop(i/4,k));
+ x.globalCompositeOperation='source-over';x.fillStyle=g;x.fillRect(0,0,W,H);
+ for(let i=0;i<350;i++){x.fillStyle='rgba(255,255,255,'+Math.random()*.7+')';x.fillRect(Math.random()*W,Math.random()*H,2,2)}
+ x.fillStyle='rgba(255,92,147,.55)';
+ [[.1,.2],[.9,.18],[.13,.82],[.87,.8],[.5,.18]].forEach(p=>coeur(p[0]*W,p[1]*H,W*.06));
+ x.fillStyle='#6b1148';x.textAlign='center';x.textBaseline='middle';
+ x.font=W*.11+'px "Great Vibes",cursive';x.fillText('Gratte-moi',W/2,H/2);
+ x.font='600 '+W*.035+'px Montserrat,sans-serif';x.fillText('Ta surprise est ici',W/2,H*.66);
+}
+function pos(e){const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}
+function gratter(e){
+ const p=pos(e);x.globalCompositeOperation='destination-out';x.lineWidth=c.width*.11;x.lineCap=x.lineJoin='round';
+ x.beginPath();x.moveTo(...(dernier||p));x.lineTo(p[0]+.1,p[1]);x.stroke();dernier=p;
+}
+function verifier(){
+ if(fini)return;
+ const d=x.getImageData(0,0,c.width,c.height).data;let v=0,n=0;
+ for(let i=3;i<d.length;i+=64){n++;if(d[i]<50)v++}
+ if(v/n>=.9)reveler();
+}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);dernier=null;gratter(e)};
+c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId))gratter(e)};
+c.onpointerup=c.onpointercancel=()=>{dernier=null;verifier()};
+function explosion(){
+ for(let i=0;i<70;i++){const s=document.createElement('span');s.className='b';s.textContent=HEARTS[i%5];
+ const a=Math.random()*6.28,r=100+Math.random()*350;
+ s.style.cssText=`left:50%;top:50%;font-size:${16+Math.random()*30}px;--x:${Math.cos(a)*r}px;--y:${Math.sin(a)*r}px;animation-delay:${Math.random()*.6}s`;
+ document.body.append(s);setTimeout(()=>s.remove(),2600)}
+}
+function reveler(){
+ fini=true;c.style.opacity=0;c.style.pointerEvents='none';b.textContent='Encore des cœurs';
+ document.getElementById('fin').textContent='Profite bien de tes sessions ♥';explosion();
+}
+b.onclick=()=>fini?explosion():reveler();
+for(let i=0;i<22;i++){const s=document.createElement('span');s.className='c';s.setAttribute('aria-hidden','true');s.textContent=HEARTS[i%5];
+ s.style.cssText=`left:${Math.random()*96}%;font-size:${12+Math.random()*20}px;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*15}s;opacity:.75`;
+ document.body.append(s)}
+new ResizeObserver(peindre).observe(c);
+document.fonts.ready.then(()=>{largeur=0;if(!dernier)peindre()});
+</script>
+</body>
+</html>
